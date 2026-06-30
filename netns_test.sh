@@ -36,15 +36,24 @@ echo "=================================================="
 echo " 3. Configure IP Addresses and Bring Interfaces UP"
 echo "=================================================="
 # ------------------ Router Configuration ------------------
-# Gateway interface for Subnet A
+# [Subnet A] Direct Interface Setup
 ip netns exec router ip addr add 10.0.1.1/24 dev veth-a1-rt
 ip netns exec router ip link set veth-a1-rt up
 
-# Gateway interfaces for Subnet B
-# (Keeping them in the same 10.0.2.0/24 subnet allows L2 local traffic communication)
-ip netns exec router ip addr add 10.0.2.1/24 dev veth-b1-rt
+# [Subnet B] Virtual Bridge (Switch) Setup
+ip netns exec router ip link add br0 type bridge
+ip netns exec router ip link set br0 up
+
+# Bring up the interfaces inside Router namespace
 ip netns exec router ip link set veth-b1-rt up
 ip netns exec router ip link set veth-b2-rt up
+
+# Connect both interfaces to the Bridge (Master)
+ip netns exec router ip link set veth-b1-rt master br0
+ip netns exec router ip link set veth-b2-rt master br0
+
+# Assign the Default Gateway IP to the Bridge itself
+ip netns exec router ip addr add 10.0.2.1/24 dev br0
 
 # ------------------ Device A1 Configuration ------------------
 ip netns exec ns-a1 ip addr add 10.0.1.10/24 dev veth-a1
